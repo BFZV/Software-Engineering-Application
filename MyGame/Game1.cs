@@ -175,6 +175,8 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 GraphicsDevice.Viewport.Width,
                 // Pass the current screen height.
                 GraphicsDevice.Viewport.Height,
+                // Pass the current wave so the shop can unlock the AR M4.
+                spriteManager.CurrentWave,
                 // Pass the method used to play a menu sound.
                 PlayMenuSound);
 

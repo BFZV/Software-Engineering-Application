@@ -39,12 +39,16 @@ internal static class ShopMenu
         float scale,
         // Tells whether the shotgun has been purchased.
         bool shotgunPurchased,
+        // Tells whether the AR M4 has been purchased.
+        bool arM4Purchased,
         // The player's current amount of money.
         int money,
         // The current pistol upgrade level.
         int pistolUpgradeLevel,
         // The current shotgun upgrade level.
-        int shotgunUpgradeLevel)
+        int shotgunUpgradeLevel,
+        // The current AR M4 upgrade level.
+        int arM4UpgradeLevel)
     {
         // Draw the background across the whole window.
         spriteBatch.Draw(titleBackground, new Rectangle(0, 0, screenWidth, screenHeight), Color.White);
@@ -101,6 +105,9 @@ internal static class ShopMenu
         // Check whether the shotgun is not owned and the mouse is over its purchase area.
         bool shotgunHovered = !shotgunPurchased &&
             shotgunPurchaseBounds.Contains(Mouse.GetState().Position);
+        Rectangle arM4PurchaseBounds = GetArM4PurchaseBounds(screenWidth, screenHeight);
+        bool arM4Hovered = currentWave >= 6 && !arM4Purchased &&
+            arM4PurchaseBounds.Contains(Mouse.GetState().Position);
         // Draw a vertical line between the two columns.
         spriteBatch.Draw(
             // Use the small image to draw the line.
@@ -186,6 +193,8 @@ internal static class ShopMenu
                     0 when shotgunPurchased => "Item Purchased",
                     // Show the price for an unpurchased shotgun.
                     0 => "Buy : $5000",
+                    // Show this message if the AR M4 is already owned.
+                    1 when arM4Purchased => "Item Purchased",
                     // Show the AR M4 price once it is unlocked.
                     1 when currentWave >= 6 => "Buy : $10,000",
                     // Show that the second item is not available yet.
@@ -206,9 +215,11 @@ internal static class ShopMenu
                 // Use yellow text for the shotgun and unlocked AR M4 prices.
                 yellowText: i == 0 || i == 1 && currentWave >= 6,
                 // Use green for the box when the shotgun was purchased.
-                boxColor: i == 0 && shotgunPurchased ? new Color(144, 238, 144) : null,
+                boxColor: i == 0 && shotgunPurchased || i == 1 && arM4Purchased
+                    ? new Color(144, 238, 144)
+                    : null,
                 // Highlight the shotgun item when the mouse is over it.
-                isHovered: i == 0 && shotgunHovered);
+                isHovered: i == 0 && shotgunHovered || i == 1 && arM4Hovered);
 
             // Draw the weapon name above its item information.
             if (i == 0 || i == 1 && currentWave >= 6)
@@ -250,7 +261,9 @@ internal static class ShopMenu
             // Get the area used for the upgrade's text.
             Rectangle upgradeInfo = GetInfoBounds(screenWidth, screenHeight, i, true);
             // Show the pistol upgrade and show the shotgun upgrade only after it is purchased.
-            bool drawUpgrade = i == 0 || (i == 1 && shotgunPurchased);
+            bool drawUpgrade = i == 0 ||
+                i == 1 && shotgunPurchased ||
+                i == 2 && arM4Purchased;
             // Draw upgrade details only when this upgrade is available to show.
             if (drawUpgrade)
             {
@@ -264,18 +277,30 @@ internal static class ShopMenu
                     upgradeSlot.Y + iconPadding,
                     upgradeSlot.Width - iconPadding * 2,
                     upgradeSlot.Height - iconPadding * 2);
-                // Draw the pistol upgrade image or the shotgun image.
-                spriteBatch.Draw(i == 0 ? upgrade1Weapon : shopWeapon, iconBounds, Color.White);
-                // Choose the upgrade level for the pistol or shotgun.
-                int upgradeLevel = i == 0 ? pistolUpgradeLevel : shotgunUpgradeLevel;
+                Texture2D upgradeTexture = i switch
+                {
+                    0 => upgrade1Weapon,
+                    1 => shopWeapon,
+                    _ => waveFiveWeapon
+                };
+                spriteBatch.Draw(upgradeTexture, iconBounds, Color.White);
+                int upgradeLevel = i switch
+                {
+                    0 => pistolUpgradeLevel,
+                    1 => shotgunUpgradeLevel,
+                    _ => arM4UpgradeLevel
+                };
                 // Choose the maximum level for the selected weapon.
                 int maximumUpgradeLevel = MaximumUpgradeLevel;
                 // Set the price of this upgrade.
                 int upgradePrice = i == 0 ? 1000 : 2000;
                 // Get the clickable area for this weapon's upgrade.
-                Rectangle upgradeBounds = i == 0
-                    ? GetPistolUpgradeBounds(screenWidth, screenHeight)
-                    : GetShotgunUpgradeBounds(screenWidth, screenHeight);
+                Rectangle upgradeBounds = i switch
+                {
+                    0 => GetPistolUpgradeBounds(screenWidth, screenHeight),
+                    1 => GetShotgunUpgradeBounds(screenWidth, screenHeight),
+                    _ => GetArM4UpgradeBounds(screenWidth, screenHeight)
+                };
                 // Draw the upgrade price or show that the weapon is at its maximum level.
                 DrawCard(
                     // Pass the drawing tool.
@@ -300,8 +325,12 @@ internal static class ShopMenu
                     isHovered: upgradeLevel < maximumUpgradeLevel &&
                         upgradeBounds.Contains(Mouse.GetState().Position));
 
-                // Choose the name of the weapon being upgraded.
-                string weaponLabel = i == 0 ? "Pistol" : "Shotgun";
+                string weaponLabel = i switch
+                {
+                    0 => "Pistol",
+                    1 => "Shotgun",
+                    _ => "AR M4"
+                };
                 // Create text showing the current and maximum upgrade levels.
                 string weaponLevel = $"Lvl {upgradeLevel}./Lvl {maximumUpgradeLevel}.";
                 // Set the weapon name's text size.
@@ -421,6 +450,10 @@ internal static class ShopMenu
         return GetInfoBounds(screenWidth, screenHeight, 0, false);
     }
 
+    // Returns the clickable area for buying the AR M4.
+    public static Rectangle GetArM4PurchaseBounds(int screenWidth, int screenHeight) =>
+        GetInfoBounds(screenWidth, screenHeight, 1, false);
+
     // Returns the clickable area for upgrading the pistol.
     public static Rectangle GetPistolUpgradeBounds(int screenWidth, int screenHeight) =>
         // Use the first row in the upgrades column.
@@ -430,6 +463,11 @@ internal static class ShopMenu
     public static Rectangle GetShotgunUpgradeBounds(int screenWidth, int screenHeight) =>
         // Use the second row in the upgrades column.
         GetInfoBounds(screenWidth, screenHeight, 1, true);
+
+    // Returns the clickable area for upgrading the AR M4.
+    public static Rectangle GetArM4UpgradeBounds(int screenWidth, int screenHeight) =>
+        // Use the third row in the upgrades column.
+        GetInfoBounds(screenWidth, screenHeight, 2, true);
 
     // Calculates where an item's information and clickable area should appear.
     private static Rectangle GetInfoBounds(int screenWidth, int screenHeight, int index, bool upgrades)

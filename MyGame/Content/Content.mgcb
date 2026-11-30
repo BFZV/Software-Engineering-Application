@@ -68,7 +68,7 @@
 /processorParam:Version=3.8.5.1
 /build:HealthIcon.png
 
-#begin PlayerSprite.png
+#begin PlayerAR.png
 /importer:TextureImporter
 /processor:TextureProcessor
 /processorParam:ColorKeyColor=255,0,255,255
@@ -79,7 +79,7 @@
 /processorParam:MakeSquare=False
 /processorParam:TextureFormat=Color
 /processorParam:Version=3.8.5.1
-/build:PlayerSprite.png
+/build:PlayerAR.png
 
 #begin PlayerPistol.png
 /importer:TextureImporter
@@ -182,19 +182,6 @@
 /processorParam:Version=3.8.5.1
 /build:UnknownWeapon.png
 
-#begin WaveFiveWeapon.png
-/importer:TextureImporter
-/processor:TextureProcessor
-/processorParam:ColorKeyColor=255,0,255,255
-/processorParam:ColorKeyEnabled=True
-/processorParam:GenerateMipmaps=False
-/processorParam:PremultiplyAlpha=True
-/processorParam:ResizeToPowerOfTwo=False
-/processorParam:MakeSquare=False
-/processorParam:TextureFormat=Color
-/processorParam:Version=3.8.5.1
-/build:WaveFiveWeapon.png
-
 #begin Upgrade1Weapon.png
 /importer:TextureImporter
 /processor:TextureProcessor
@@ -207,6 +194,19 @@
 /processorParam:TextureFormat=Color
 /processorParam:Version=3.8.5.1
 /build:Upgrade1Weapon.png
+
+#begin WaveFiveWeapon.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=True
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/processorParam:Version=3.8.5.1
+/build:WaveFiveWeapon.png
 
 #begin ZombieSprite.png
 /importer:TextureImporter

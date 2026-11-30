@@ -30,8 +30,9 @@ public class GameScreen
     private bool _shopOpen;
     // Remembers whether the shotgun was purchased.
     private bool _shotgunPurchased;
+    private bool _arM4Purchased;
     private bool _upgradeMenuOpen;
-    private bool _editingShotgun;
+    private WeaponUpgradeType _editingWeapon;
     // Creates a health bar, starting full at 100.
     private readonly Bar _health = new(100, 100);
     // Creates an energy bar, starting full at 100.
@@ -40,6 +41,8 @@ public class GameScreen
     private int _pistolDamageLevel = 1;
     private int _shotgunFireRateLevel = 1;
     private int _shotgunDamageLevel = 1;
+    private int _arM4FireRateLevel = 1;
+    private int _arM4DamageLevel = 1;
     private int _draftFireRateLevel = 1;
     private int _draftDamageLevel = 1;
     private string _upgradeStatus = string.Empty;
@@ -63,8 +66,8 @@ public class GameScreen
     public bool IsPaused => _paused;
     public bool IsShopOpen => _shopOpen;
     public bool IsDead => _dead;
-    public event Action<bool, int, int> WeaponUpgradeSaved;
-    public event Action<bool> NextWaveStarted;
+    public event Action<WeaponUpgradeType, int, int> WeaponUpgradeSaved;
+    public event Action<bool, bool> NextWaveStarted;
 
     public void OpenShop()
     {
@@ -89,6 +92,8 @@ public class GameScreen
         int screenWidth,
         // Provides the height of the game window.
         int screenHeight,
+        // Provides the current wave number for shop purchase unlocks.
+        int currentWave,
         // Provides a method to play the menu sound.
         Action playMenuSound)
     {
@@ -231,11 +236,22 @@ public class GameScreen
                     playMenuSound();
                 }
             }
+            else if (currentWave >= 6 &&
+                IsMouseClicked(mouseState) &&
+                ShopMenu.GetArM4PurchaseBounds(screenWidth, screenHeight).Contains(mouseState.Position))
+            {
+                if (!_arM4Purchased && Money >= 10000)
+                {
+                    Money -= 10000;
+                    _arM4Purchased = true;
+                    playMenuSound();
+                }
+            }
             // Check whether the pistol upgrade button was clicked.
             else if (IsMouseClicked(mouseState) &&
                 ShopMenu.GetPistolUpgradeBounds(screenWidth, screenHeight).Contains(mouseState.Position))
             {
-                OpenUpgradeMenu(false);
+                OpenUpgradeMenu(WeaponUpgradeType.Pistol);
                 playMenuSound();
             }
             // Check whether the shotgun is owned and its upgrade button was clicked.
@@ -243,7 +259,14 @@ public class GameScreen
                 IsMouseClicked(mouseState) &&
                 ShopMenu.GetShotgunUpgradeBounds(screenWidth, screenHeight).Contains(mouseState.Position))
             {
-                OpenUpgradeMenu(true);
+                OpenUpgradeMenu(WeaponUpgradeType.Shotgun);
+                playMenuSound();
+            }
+            else if (_arM4Purchased &&
+                IsMouseClicked(mouseState) &&
+                ShopMenu.GetArM4UpgradeBounds(screenWidth, screenHeight).Contains(mouseState.Position))
+            {
+                OpenUpgradeMenu(WeaponUpgradeType.ARM4);
                 playMenuSound();
             }
             else if (IsMouseClicked(mouseState) &&
@@ -251,7 +274,7 @@ public class GameScreen
             {
                 playMenuSound();
                 _shopOpen = false;
-                NextWaveStarted?.Invoke(_shotgunPurchased);
+                NextWaveStarted?.Invoke(_shotgunPurchased, _arM4Purchased);
             }
         }
         // Handle regular gameplay when no menu is open.
@@ -302,9 +325,9 @@ public class GameScreen
         return GameScreenResult.Continue;
     }//end of Update()
 
-    private void OpenUpgradeMenu(bool shotgun)
+    private void OpenUpgradeMenu(WeaponUpgradeType weaponType)
     {
-        _editingShotgun = shotgun;
+        _editingWeapon = weaponType;
         _draftFireRateLevel = GetSavedFireRateLevel();
         _draftDamageLevel = GetSavedDamageLevel();
         _upgradeStatus = string.Empty;
@@ -312,16 +335,26 @@ public class GameScreen
     }
 
     private int GetSavedFireRateLevel() =>
-        _editingShotgun ? _shotgunFireRateLevel : _pistolFireRateLevel;
+        _editingWeapon switch
+        {
+            WeaponUpgradeType.Shotgun => _shotgunFireRateLevel,
+            WeaponUpgradeType.ARM4 => _arM4FireRateLevel,
+            _ => _pistolFireRateLevel
+        };
 
     private int GetSavedDamageLevel() =>
-        _editingShotgun ? _shotgunDamageLevel : _pistolDamageLevel;
+        _editingWeapon switch
+        {
+            WeaponUpgradeType.Shotgun => _shotgunDamageLevel,
+            WeaponUpgradeType.ARM4 => _arM4DamageLevel,
+            _ => _pistolDamageLevel
+        };
 
     private int GetUpgradeCost()
     {
         int levelsBought = _draftFireRateLevel - GetSavedFireRateLevel() +
             _draftDamageLevel - GetSavedDamageLevel();
-        return levelsBought * (_editingShotgun ? 2000 : 1000);
+        return levelsBought * (_editingWeapon == WeaponUpgradeType.Pistol ? 1000 : 2000);
     }
 
     private void SaveWeaponUpgrades(Action playMenuSound)
@@ -334,18 +367,25 @@ public class GameScreen
         }
 
         Money -= cost;
-        if (_editingShotgun)
+        switch (_editingWeapon)
         {
-            _shotgunFireRateLevel = _draftFireRateLevel;
-            _shotgunDamageLevel = _draftDamageLevel;
-        }
-        else
-        {
-            _pistolFireRateLevel = _draftFireRateLevel;
-            _pistolDamageLevel = _draftDamageLevel;
+            case WeaponUpgradeType.Pistol:
+                _pistolFireRateLevel = _draftFireRateLevel;
+                _pistolDamageLevel = _draftDamageLevel;
+                break;
+            case WeaponUpgradeType.Shotgun:
+                _shotgunFireRateLevel = _draftFireRateLevel;
+                _shotgunDamageLevel = _draftDamageLevel;
+                break;
+            case WeaponUpgradeType.ARM4:
+                _arM4FireRateLevel = _draftFireRateLevel;
+                _arM4DamageLevel = _draftDamageLevel;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(_editingWeapon));
         }
 
-        WeaponUpgradeSaved?.Invoke(_editingShotgun, _draftFireRateLevel, _draftDamageLevel);
+        WeaponUpgradeSaved?.Invoke(_editingWeapon, _draftFireRateLevel, _draftDamageLevel);
         _upgradeMenuOpen = false;
         _upgradeStatus = string.Empty;
         playMenuSound();
@@ -515,10 +555,13 @@ public class GameScreen
                 scale,
                 // Tell the shop whether the shotgun was purchased.
                 _shotgunPurchased,
+                // Tell the shop whether the AR M4 was purchased.
+                _arM4Purchased,
                 // Pass the player's money and upgrade levels.
                 Money,
                 Math.Max(_pistolFireRateLevel, _pistolDamageLevel),
-                Math.Max(_shotgunFireRateLevel, _shotgunDamageLevel));
+                Math.Max(_shotgunFireRateLevel, _shotgunDamageLevel),
+                Math.Max(_arM4FireRateLevel, _arM4DamageLevel));
         }
         if (_upgradeMenuOpen)
         {
@@ -528,7 +571,7 @@ public class GameScreen
                 pixel,
                 screenWidth,
                 screenHeight,
-                _editingShotgun,
+                _editingWeapon,
                 GetSavedFireRateLevel(),
                 GetSavedDamageLevel(),
                 _draftFireRateLevel,

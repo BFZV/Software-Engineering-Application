@@ -1,4 +1,3 @@
-
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
@@ -12,6 +11,7 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
     private Player player;
     private Texture2D playerPistolTexture;
     private Texture2D playerShotgunTexture;
+    private Texture2D playerARTexture;
     private Texture2D zombieTexture;
     private WeaponManager weaponManager;
     private WaveManager waveManager;
@@ -20,12 +20,18 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
     // Check
     //Frame size and scale of the zombie sprite, used whenever a zombie is created.
     private static readonly Point ZombieFrameSize = new Point(322, 276);
-    private const float ZombieScale = 0.35f;
+    private const float ZombieScale = 0.3f;
     private const float ZombieSpeed = 2.5f;
+    private const int MinEnemiesPerSpawnGroup = 2;
+    private const int MaxEnemiesPerSpawnGroup = 3;
+    private const int MinSpawnGroupDelayMilliseconds = 1000;
+    private const int MaxSpawnGroupDelayMilliseconds = 2500;
 
     //Every enemy that is currently alive.
     private List<Enemy> enemies = new List<Enemy>();
     private List<Sprite> spriteList = new List<Sprite>();
+    private int enemiesRemainingToSpawn;
+    private float spawnGroupTimer;
     public event Action<int> ZombieKilled;
     public event Action WaveCompleted;
     public int PlayerHealth => player.Health;
@@ -50,6 +56,7 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
 
         playerPistolTexture = Game.Content.Load<Texture2D>("PlayerPistol");
         playerShotgunTexture = Game.Content.Load<Texture2D>("PlayerShotgun");
+        playerARTexture = Game.Content.Load<Texture2D>("PlayerAR");
         playerSprite = new PlayerSprite(
             //textureImage, position, frameSize, collisionOffset, currentFrame, sheetSize, speed, scale);
             playerPistolTexture, Vector2.Zero, new Point(playerPistolTexture.Width, playerPistolTexture.Height),
@@ -61,7 +68,7 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
 
         waveManager = new WaveManager();
         waveManager.Reset();
-        SpawnWave();
+        BeginWave(Game.GraphicsDevice.Viewport.Bounds);
 
         spriteList.Add(playerSprite);
         // spriteList.Add(enemySprite);
@@ -89,19 +96,23 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
     {
         playerSprite.SetAppearance(playerPistolTexture);
         Rectangle bounds = Game.GraphicsDevice.Viewport.Bounds;
-        Vector2 spawnPosition = new(
-            (bounds.Width - playerSprite.FrameSize.X * playerSprite.Scale) / 2f,
-            (bounds.Height - playerSprite.FrameSize.Y * playerSprite.Scale) / 2f);
-        player.Respawn(spawnPosition);
+        player.Respawn(GetPlayerCenterPosition(bounds));
         enemies.Clear();
         spriteList.Clear();
         spriteList.Add(playerSprite);
         waveManager.Reset();
         weaponManager.Reset();
-        SpawnWave();
+        BeginWave(bounds);
     }
 
-    public void StartNextWave(bool shotgunPurchased)
+    private Vector2 GetPlayerCenterPosition(Rectangle bounds)
+    {
+        return new Vector2(
+            bounds.Left + (bounds.Width - playerSprite.FrameSize.X * playerSprite.Scale) / 2f,
+            bounds.Top + (bounds.Height - playerSprite.FrameSize.Y * playerSprite.Scale) / 2f);
+    }
+
+    public void StartNextWave(bool shotgunPurchased, bool arM4Purchased)
     {
         player.RestoreHealth();
         if (shotgunPurchased)
@@ -109,11 +120,19 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
             playerSprite.SetAppearance(playerShotgunTexture);
             weaponManager.EquipShotgun();
         }
+        if (arM4Purchased)
+        {
+            playerSprite.SetAppearance(playerARTexture);
+            weaponManager.UnlockAndEquipARM4();
+        }
+
+        playerSprite.SetPosition(GetPlayerCenterPosition(Game.GraphicsDevice.Viewport.Bounds));
+        BeginWave(Game.GraphicsDevice.Viewport.Bounds);
     }
 
-    public void SetWeaponUpgradeLevels(bool shotgun, int fireRateLevel, int damageLevel)
+    public void SetWeaponUpgradeLevels(WeaponUpgradeType weaponType, int fireRateLevel, int damageLevel)
     {
-        weaponManager.SetUpgradeLevels(shotgun, fireRateLevel, damageLevel);
+        weaponManager.SetUpgradeLevels(weaponType, fireRateLevel, damageLevel);
     }
 
     private void SpawnZombie(Vector2 position)
@@ -127,14 +146,39 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
         spriteList.Add(zombieSprite);
     }
 
-    private void SpawnWave()
+    private void BeginWave(Rectangle screenBounds)
     {
-        Rectangle screenBounds = Game.GraphicsDevice.Viewport.Bounds;
+        enemiesRemainingToSpawn = waveManager.EnemiesInCurrentWave;
+        SpawnNextEnemyGroup(screenBounds);
+    }
 
-        for (int i = 0; i < waveManager.EnemiesInCurrentWave; i++)
-        {
+    private void SpawnNextEnemyGroup(Rectangle screenBounds)
+    {
+        int groupSize = Math.Min(
+            enemiesRemainingToSpawn,
+            random.Next(MinEnemiesPerSpawnGroup, MaxEnemiesPerSpawnGroup + 1));
+
+        for (int i = 0; i < groupSize; i++)
             SpawnZombie(GetRandomSpawnPosition(screenBounds));
+
+        enemiesRemainingToSpawn -= groupSize;
+
+        if (enemiesRemainingToSpawn > 0)
+        {
+            spawnGroupTimer = random.Next(
+                MinSpawnGroupDelayMilliseconds,
+                MaxSpawnGroupDelayMilliseconds + 1) / 1000f;
         }
+    }
+
+    private void UpdateWaveSpawning(GameTime gameTime, Rectangle screenBounds)
+    {
+        if (enemiesRemainingToSpawn == 0)
+            return;
+
+        spawnGroupTimer -= (float)gameTime.ElapsedGameTime.TotalSeconds;
+        if (spawnGroupTimer <= 0)
+            SpawnNextEnemyGroup(screenBounds);
     }
 
     private Vector2 GetRandomSpawnPosition(Rectangle screenBounds)
@@ -197,53 +241,23 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
     }
 
     //Removes enemies that have no health left.
-    private void RemoveDeadEnemies(Rectangle screenBounds)
+    private void RemoveDeadEnemies()
     {
         for (int i = enemies.Count - 1; i >= 0; i--)
         {
             if (enemies[i].IsDead)
             {
-                ZombieKilled?.Invoke(500);
+                ZombieKilled?.Invoke(500000);
                 spriteList.Remove(enemies[i].Sprite);
                 enemies.RemoveAt(i);
             }
         }
 
-        if (enemies.Count == 0)
+        if (enemies.Count == 0 && enemiesRemainingToSpawn == 0)
         {
             waveManager.AdvanceWave();
-            SpawnWave();
             WaveCompleted?.Invoke();
         }
-    }
-
-    //Picks the screen corner farthest from the player so a new zombie never appears on top of them.
-    private Vector2 GetCornerFarthestFromPlayer(Rectangle screenBounds)
-    {
-        float zombieWidth = ZombieFrameSize.X * ZombieScale;
-        float zombieHeight = ZombieFrameSize.Y * ZombieScale;
-
-        Vector2[] corners =
-        {
-            new Vector2(screenBounds.Left, screenBounds.Top),
-            new Vector2(screenBounds.Right - zombieWidth, screenBounds.Top),
-            new Vector2(screenBounds.Left, screenBounds.Bottom - zombieHeight),
-            new Vector2(screenBounds.Right - zombieWidth, screenBounds.Bottom - zombieHeight)
-        };
-
-        Vector2 playerCenter = player.Sprite.Center;
-        Vector2 farthest = corners[0];
-
-        foreach (Vector2 corner in corners)
-        {
-            if (Vector2.DistanceSquared(corner, playerCenter) >
-                Vector2.DistanceSquared(farthest, playerCenter))
-            {
-                farthest = corner;
-            }
-        }
-
-        return farthest;
     }
 
     private bool CanMoveTo(Sprite movingSprite,Vector2 newPosition,
@@ -333,6 +347,7 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
             return;
         
         Rectangle bounds = Game.GraphicsDevice.Viewport.Bounds;
+        UpdateWaveSpawning(gameTime, bounds);
 
         //Update player statistics and timers.
         player.Update(gameTime);
@@ -382,7 +397,7 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
         weaponManager.Update(gameTime, player.Sprite, !player.IsDead, bounds, enemies);
 
         //Enemies that ran out of health are removed from the game.
-        RemoveDeadEnemies(bounds);
+        RemoveDeadEnemies();
 
         base.Update(gameTime);
     }
