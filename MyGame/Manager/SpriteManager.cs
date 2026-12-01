@@ -1,3 +1,4 @@
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
@@ -12,6 +13,7 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
     private Texture2D playerPistolTexture;
     private Texture2D playerShotgunTexture;
     private Texture2D playerARTexture;
+    private Texture2D playerAppearance;
     private Texture2D zombieTexture;
     private WeaponManager weaponManager;
     private WaveManager waveManager;
@@ -34,10 +36,13 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
     private float spawnGroupTimer;
     public event Action<int> ZombieKilled;
     public event Action WaveCompleted;
+    public bool HasZombiesOrPendingSpawns => enemies.Count > 0 || enemiesRemainingToSpawn > 0;
+    public bool AudioEnabled { get; set; } = true;
     public int PlayerHealth => player.Health;
     public int PlayerMaxHealth => player.MaxHealth;
     public float PlayerStamina => player.Stamina;
     public float PlayerMaxStamina => player.MaxStamina;
+    public string CurrentWeaponName => weaponManager.CurrentWeapon.Name;
     public int CurrentWave => waveManager.CurrentWave;
     public string CurrentWaveRomanNumeral => waveManager.GetRomanNumeral();
 
@@ -61,6 +66,7 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
             //textureImage, position, frameSize, collisionOffset, currentFrame, sheetSize, speed, scale);
             playerPistolTexture, Vector2.Zero, new Point(playerPistolTexture.Width, playerPistolTexture.Height),
             10, new Point(0,0), new Point(1,1), new Vector2(6,6), 0.4f);
+        playerAppearance = playerPistolTexture;
         
         player = new Player(playerSprite, 100, 100);
 
@@ -77,7 +83,10 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
         Texture2D bulletPixel = new Texture2D(Game.GraphicsDevice, 1, 1);
         bulletPixel.SetData(new[] { Color.White });
 
-        weaponManager = new WeaponManager(bulletPixel);
+        SoundEffect pistolShotSound = Game.Content.Load<SoundEffect>("freesound_community-single-pistol-gunshot-33-37187");
+        SoundEffect shotgunShotSound = Game.Content.Load<SoundEffect>("freesound_community-shotgun-03-38220");
+        SoundEffect arM4ShotSound = Game.Content.Load<SoundEffect>("freesound_community-ar15-real-recording-99253");
+        weaponManager = new WeaponManager(bulletPixel, pistolShotSound, shotgunShotSound, arM4ShotSound);
         
         base.LoadContent();
     }
@@ -94,7 +103,6 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
 
     public void ResetForNewGame()
     {
-        playerSprite.SetAppearance(playerPistolTexture);
         Rectangle bounds = Game.GraphicsDevice.Viewport.Bounds;
         player.Respawn(GetPlayerCenterPosition(bounds));
         enemies.Clear();
@@ -102,6 +110,7 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
         spriteList.Add(playerSprite);
         waveManager.Reset();
         weaponManager.Reset();
+        UpdatePlayerAppearance();
         BeginWave(bounds);
     }
 
@@ -117,17 +126,32 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
         player.RestoreHealth();
         if (shotgunPurchased)
         {
-            playerSprite.SetAppearance(playerShotgunTexture);
             weaponManager.EquipShotgun();
         }
         if (arM4Purchased)
         {
-            playerSprite.SetAppearance(playerARTexture);
             weaponManager.UnlockAndEquipARM4();
         }
 
+        UpdatePlayerAppearance();
         playerSprite.SetPosition(GetPlayerCenterPosition(Game.GraphicsDevice.Viewport.Bounds));
         BeginWave(Game.GraphicsDevice.Viewport.Bounds);
+    }
+
+    private void UpdatePlayerAppearance()
+    {
+        Texture2D appearance = weaponManager.CurrentWeapon switch
+        {
+            Shotgun => playerShotgunTexture,
+            ARM4 => playerARTexture,
+            _ => playerPistolTexture
+        };
+
+        if (ReferenceEquals(playerAppearance, appearance))
+            return;
+
+        playerSprite.SetAppearance(appearance);
+        playerAppearance = appearance;
     }
 
     public void SetWeaponUpgradeLevels(WeaponUpgradeType weaponType, int fireRateLevel, int damageLevel)
@@ -258,6 +282,35 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
             waveManager.AdvanceWave();
             WaveCompleted?.Invoke();
         }
+    }
+
+    //Picks the screen corner farthest from the player so a new zombie never appears on top of them.
+    private Vector2 GetCornerFarthestFromPlayer(Rectangle screenBounds)
+    {
+        float zombieWidth = ZombieFrameSize.X * ZombieScale;
+        float zombieHeight = ZombieFrameSize.Y * ZombieScale;
+
+        Vector2[] corners =
+        {
+            new Vector2(screenBounds.Left, screenBounds.Top),
+            new Vector2(screenBounds.Right - zombieWidth, screenBounds.Top),
+            new Vector2(screenBounds.Left, screenBounds.Bottom - zombieHeight),
+            new Vector2(screenBounds.Right - zombieWidth, screenBounds.Bottom - zombieHeight)
+        };
+
+        Vector2 playerCenter = player.Sprite.Center;
+        Vector2 farthest = corners[0];
+
+        foreach (Vector2 corner in corners)
+        {
+            if (Vector2.DistanceSquared(corner, playerCenter) >
+                Vector2.DistanceSquared(farthest, playerCenter))
+            {
+                farthest = corner;
+            }
+        }
+
+        return farthest;
     }
 
     private bool CanMoveTo(Sprite movingSprite,Vector2 newPosition,
@@ -394,7 +447,9 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
 
         //Fire the equipped weapon and move the bullets. This runs after the player
         //sprite update so the gun aims with the newest rotation.
+        weaponManager.AudioEnabled = AudioEnabled;
         weaponManager.Update(gameTime, player.Sprite, !player.IsDead, bounds, enemies);
+        UpdatePlayerAppearance();
 
         //Enemies that ran out of health are removed from the game.
         RemoveDeadEnemies();

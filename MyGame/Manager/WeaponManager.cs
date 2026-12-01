@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -16,6 +17,9 @@ public class WeaponManager
 {
     private readonly List<Weapon> weapons;
     private readonly BulletManager bulletManager;
+    private readonly SoundEffect pistolShotSound;
+    private readonly SoundEffect shotgunShotSound;
+    private readonly SoundEffect arM4ShotSound;
 
     // Index into the weapons list of the weapon the player is holding.
     private int currentIndex;
@@ -25,15 +29,23 @@ public class WeaponManager
     private bool triggerArmed;
     private bool arM4Unlocked;
     private bool shotgunUnlocked;
+    public bool AudioEnabled { get; set; } = true;
 
     public Weapon CurrentWeapon => weapons[currentIndex];
 
     // How many bullets are in the air right now (handy for debugging).
     public int BulletsInFlight => bulletManager.Count;
 
-    public WeaponManager(Texture2D bulletPixel)
+    public WeaponManager(
+        Texture2D bulletPixel,
+        SoundEffect pistolShotSound,
+        SoundEffect shotgunShotSound,
+        SoundEffect arM4ShotSound)
     {
         bulletManager = new BulletManager(bulletPixel);
+        this.pistolShotSound = pistolShotSound;
+        this.shotgunShotSound = shotgunShotSound;
+        this.arM4ShotSound = arM4ShotSound;
 
         // The weapon order corresponds to keys 1, 2, and 3.
         weapons = new List<Weapon>
@@ -141,7 +153,17 @@ public class WeaponManager
             float gunLength = playerSprite.FrameSize.X * playerSprite.Scale / 2f;
             Vector2 muzzlePosition = playerSprite.Center + aimDirection * gunLength;
 
-            CurrentWeapon.TryFire(muzzlePosition, aimAngle, bulletManager);
+            Weapon currentWeapon = CurrentWeapon;
+            bool shotFired = currentWeapon.TryFire(muzzlePosition, aimAngle, bulletManager);
+            if (shotFired && AudioEnabled)
+            {
+                if (currentWeapon is Pistol)
+                    pistolShotSound.Play();
+                else if (currentWeapon is Shotgun)
+                    shotgunShotSound.Play();
+                else if (currentWeapon is ARM4)
+                    arM4ShotSound.Play();
+            }
         }
 
         // Move the bullets and remove any that hit an enemy or the screen boundary.

@@ -461,7 +461,9 @@ public class GameScreen
         // Roman numeral for the current wave.
         string waveRomanNumeral,
         // The current wave number used to unlock shop items.
-        int currentWave)
+        int currentWave,
+        // Name of the weapon currently equipped by the player.
+        string currentWeaponName)
     {
         // Find a size multiplier that fits the current window.
         float scale = UIHelper.GetScale(screenWidth, screenHeight);
@@ -530,6 +532,8 @@ public class GameScreen
         int moneyY = barY + barHeight + (int)(14 * scale);
         // Draw the player's money amount.
         UIHelper.DrawText(spriteBatch, displayFont, $"MONEY   ${Money:N0}", leftX, moneyY, new Color(255, 220, 75), displayFontScale);
+        DrawWeaponSlots(spriteBatch, displayFont, pixel, screenWidth, screenHeight, scale, currentWeaponName);
+
         // Draw the shop menu only while it is open.
         if (_shopOpen)
         {
@@ -606,6 +610,58 @@ public class GameScreen
         if (_dead)
         {
             DeathScreen.Draw(spriteBatch, displayFont, pixel, screenWidth, screenHeight, scale, _deathTime);
+        }
+    }
+
+    private void DrawWeaponSlots(
+        SpriteBatch spriteBatch,
+        SpriteFont displayFont,
+        Texture2D pixel,
+        int screenWidth,
+        int screenHeight,
+        float scale,
+        string currentWeaponName)
+    {
+        int margin = (int)(22 * scale);
+        int slotWidth = Math.Max(54, (int)(76 * scale));
+        int slotHeight = Math.Max(46, (int)(54 * scale));
+        int gap = Math.Max(4, (int)(8 * scale));
+        int panelY = screenHeight - margin - slotHeight;
+        int labelY = panelY - (int)(24 * scale);
+        string[] weaponNames =
+        {
+            "Pistol",
+            _shotgunPurchased ? "Shotgun" : null,
+            _arM4Purchased ? "AR M4" : null
+        };
+
+        UIHelper.DrawText(spriteBatch, displayFont, "WEAPONS", margin, labelY, Color.White, 0.42f * scale);
+
+        for (int i = 0; i < weaponNames.Length; i++)
+        {
+            int x = margin + i * (slotWidth + gap);
+            Rectangle bounds = new Rectangle(x, panelY, slotWidth, slotHeight);
+            string weaponName = weaponNames[i];
+            bool isEquipped = weaponName != null && weaponName == currentWeaponName;
+            Color fill = weaponName == null
+                ? new Color(15, 20, 18, 185)
+                : new Color(24, 33, 29, 235);
+            Color outline = isEquipped ? new Color(255, 220, 75) : new Color(175, 185, 170);
+
+            spriteBatch.Draw(pixel, bounds, fill);
+            UIHelper.DrawOutline(spriteBatch, pixel, bounds, outline);
+            UIHelper.DrawText(spriteBatch, displayFont, (i + 1).ToString(), x + 5, panelY + 3, outline, 0.34f * scale);
+
+            if (weaponName == null)
+                continue;
+
+            string displayName = weaponName.ToUpperInvariant();
+            float nameScale = 0.37f * scale;
+            Vector2 nameSize = displayFont.MeasureString(displayName) * nameScale;
+            Vector2 namePosition = new Vector2(
+                bounds.Center.X - nameSize.X / 2f,
+                bounds.Bottom - nameSize.Y - 6 * scale);
+            spriteBatch.DrawString(displayFont, displayName, namePosition, Color.White, 0, Vector2.Zero, nameScale, SpriteEffects.None, 0);
         }
     }
 

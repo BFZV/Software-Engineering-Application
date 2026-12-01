@@ -7,17 +7,21 @@ namespace MyGame;
 
 public class PlayerSprite: Sprite
 {
+    private readonly float appearanceHeight;
+
     public PlayerSprite(Texture2D textureImage, Vector2 position, Point frameSize,
      int collisionOffset, Point currentFrame, Point sheetSize, Vector2 speed, float scale):
      base(textureImage, position, frameSize, collisionOffset, currentFrame, sheetSize, speed)
     {
         this.scale = scale;
+        appearanceHeight = frameSize.Y * scale;
     }
 
     public PlayerSprite(Texture2D textureImage, Vector2 position, Point frameSize, int collisionOffset,
      Point currentFrame, Point sheetSize, Vector2 speed, int millisecondsPerFrame):
      base(textureImage, position, frameSize, collisionOffset, currentFrame, sheetSize, speed, millisecondsPerFrame)
     {
+        appearanceHeight = frameSize.Y * scale;
     }
 
     public bool IsSprinting { get; set; }
@@ -26,6 +30,7 @@ public class PlayerSprite: Sprite
     {
         _textureImage = textureImage;
         frameSize = new Point(textureImage.Width, textureImage.Height);
+        scale = appearanceHeight / textureImage.Height;
         currentFrame = Point.Zero;
         sheetSize = new Point(1, 1);
     }
