@@ -1,4 +1,5 @@
 using System;
+using Microsoft.Xna.Framework;
 
 namespace MyGame;
 
@@ -16,6 +17,17 @@ public class WaveManager
     public void AdvanceWave()
     {
         CurrentWave++;
+    }
+
+    public void SpawnWave(
+        Rectangle screenBounds,
+        Func<Rectangle, Vector2> getSpawnPosition,
+        Action<Vector2> spawnEnemy)
+    {
+        for (int i = 0; i < EnemiesInCurrentWave; i++)
+        {
+            spawnEnemy(getSpawnPosition(screenBounds));
+        }
     }
 
     public string GetRomanNumeral()

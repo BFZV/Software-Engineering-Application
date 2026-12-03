@@ -3,6 +3,13 @@ using Microsoft.Xna.Framework;
 
 namespace MyGame;
 
+public enum WeaponUpgradeType
+{
+    Pistol,
+    Shotgun,
+    ARM4
+}
+
 // Base class for every weapon.
 //
 // RANGE: every bullet a weapon creates travels from the player until it hits

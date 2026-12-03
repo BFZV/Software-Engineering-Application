@@ -14,7 +14,7 @@ internal static class UpgradeWeaponMenu
         Texture2D pixel,
         int screenWidth,
         int screenHeight,
-        bool shotgun,
+        WeaponUpgradeType weaponType,
         int currentFireRateLevel,
         int currentDamageLevel,
         int fireRateLevel,
@@ -42,7 +42,12 @@ internal static class UpgradeWeaponMenu
             SpriteEffects.None,
             0);
 
-        string weaponName = shotgun ? "SHOTGUN" : "PISTOL";
+        string weaponName = weaponType switch
+        {
+            WeaponUpgradeType.Shotgun => "SHOTGUN",
+            WeaponUpgradeType.ARM4 => "AR M4",
+            _ => "PISTOL"
+        };
         UIHelper.DrawText(
             spriteBatch,
             font,

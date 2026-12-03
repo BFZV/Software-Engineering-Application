@@ -48,12 +48,33 @@
 /processorParam:Version=3.8.5.1
 /build:File.spritefont;GameFont.spritefont
 
+#begin freesound_community-ar15-real-recording-99253.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:freesound_community-ar15-real-recording-99253.wav
+
 #begin freesound_community-menu-selection-102220.mp3
 /importer:Mp3Importer
 /processor:SongProcessor
 /processorParam:Quality=Best
 /processorParam:Version=3.8.5.1
 /build:freesound_community-menu-selection-102220.mp3
+
+#begin freesound_community-shotgun-03-38220.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:freesound_community-shotgun-03-38220.wav
+
+#begin freesound_community-single-pistol-gunshot-33-37187.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.5.1
+/build:freesound_community-single-pistol-gunshot-33-37187.wav
 
 #begin HealthIcon.png
 /importer:TextureImporter
@@ -68,7 +89,7 @@
 /processorParam:Version=3.8.5.1
 /build:HealthIcon.png
 
-#begin PlayerSprite.png
+#begin PlayerAR.png
 /importer:TextureImporter
 /processor:TextureProcessor
 /processorParam:ColorKeyColor=255,0,255,255
@@ -79,7 +100,7 @@
 /processorParam:MakeSquare=False
 /processorParam:TextureFormat=Color
 /processorParam:Version=3.8.5.1
-/build:PlayerSprite.png
+/build:PlayerAR.png
 
 #begin PlayerPistol.png
 /importer:TextureImporter
@@ -182,19 +203,6 @@
 /processorParam:Version=3.8.5.1
 /build:UnknownWeapon.png
 
-#begin WaveFiveWeapon.png
-/importer:TextureImporter
-/processor:TextureProcessor
-/processorParam:ColorKeyColor=255,0,255,255
-/processorParam:ColorKeyEnabled=True
-/processorParam:GenerateMipmaps=False
-/processorParam:PremultiplyAlpha=True
-/processorParam:ResizeToPowerOfTwo=False
-/processorParam:MakeSquare=False
-/processorParam:TextureFormat=Color
-/processorParam:Version=3.8.5.1
-/build:WaveFiveWeapon.png
-
 #begin Upgrade1Weapon.png
 /importer:TextureImporter
 /processor:TextureProcessor
@@ -207,6 +215,19 @@
 /processorParam:TextureFormat=Color
 /processorParam:Version=3.8.5.1
 /build:Upgrade1Weapon.png
+
+#begin WaveFiveWeapon.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=True
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/processorParam:Version=3.8.5.1
+/build:WaveFiveWeapon.png
 
 #begin ZombieSprite.png
 /importer:TextureImporter

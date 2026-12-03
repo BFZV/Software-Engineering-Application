@@ -33,6 +33,8 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
     // Stores the sound used by the menu.
     private Song _menuSelectionSound;
+    private Song _zombieSound;
+    private bool _zombieSoundPlaying;
 
     // Remembers which screen should currently be shown.
     private bool _showMenu;
@@ -103,6 +105,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _energyIcon = Content.Load<Texture2D>("EnergyIcon");
         //Load the sound used by the menu.
         _menuSelectionSound = Content.Load<Song>("freesound_community-menu-selection-102220");
+        _zombieSound = Content.Load<Song>("dragon-studio-zombie-sound-2-357976");
 
         //Create a 1-by-1 image that can be stretched to draw simple shapes.
         _titlePixel = new Texture2D(GraphicsDevice, 1, 1);
@@ -175,6 +178,8 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 GraphicsDevice.Viewport.Width,
                 // Pass the current screen height.
                 GraphicsDevice.Viewport.Height,
+                // Pass the current wave so the shop can unlock the AR M4.
+                spriteManager.CurrentWave,
                 // Pass the method used to play a menu sound.
                 PlayMenuSound);
 
@@ -208,10 +213,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
             // Check whether the player chose to restart.
             else if (result == GameScreenResult.RestartGame)
             {
-                spriteManager.ResetForNewGame();
-
                 // Create a new game screen to start the game again.
                 _gameScreen = CreateGameScreen();
+                spriteManager.ResetForNewGame();
                 SetGameState(GameState.Playing);
                 _showMenu = false;
                 _showGameScreen = true;
@@ -265,14 +269,13 @@ public class Game1 : Microsoft.Xna.Framework.Game
             // Start a new game if the player chose Start Game.
             else if (selectedOption == MenuOption.StartGame)
             {
-                spriteManager.ResetForNewGame();
-
                 // Create a new game screen.
                 _gameScreen = CreateGameScreen();
 
                 // Hide the menu and show gameplay.
                 _showMenu = false;
                 _showGameScreen = true;
+                spriteManager.ResetForNewGame();
                 SetGameState(GameState.Playing);
             }
         }
@@ -293,7 +296,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 SetGameState(GameState.Playing);
             }
         }
+        spriteManager.AudioEnabled = _menuScreen == null || _menuScreen.IsAudioEnabled;
         base.Update(gameTime);
+        UpdateZombieSound();
     }
 
     private void OnZombieKilled(int reward)
@@ -302,6 +307,28 @@ public class Game1 : Microsoft.Xna.Framework.Game
             return;
 
         _gameScreen.AddMoney(reward);
+    }
+
+    private void UpdateZombieSound()
+    {
+        bool shouldPlay = (_showGameScreen || _returnToGameAfterSettings) &&
+            CurrentGameState != GameState.GameOver &&
+            _menuScreen != null &&
+            _menuScreen.IsAudioEnabled &&
+            spriteManager.HasZombiesOrPendingSpawns;
+
+        if (shouldPlay && !_zombieSoundPlaying)
+        {
+            MediaPlayer.IsRepeating = true;
+            MediaPlayer.Play(_zombieSound);
+            _zombieSoundPlaying = true;
+        }
+        else if (!shouldPlay && _zombieSoundPlaying)
+        {
+            MediaPlayer.Stop();
+            MediaPlayer.IsRepeating = false;
+            _zombieSoundPlaying = false;
+        }
     }
 
     private GameScreen CreateGameScreen()
@@ -460,7 +487,8 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 GraphicsDevice.Viewport.Height,
                 // Show the current wave using the gameplay HUD.
                 spriteManager.CurrentWaveRomanNumeral,
-                spriteManager.CurrentWave);
+                spriteManager.CurrentWave,
+                spriteManager.CurrentWeaponName);
 
             // Finish drawing gameplay.
             _spriteBatch.End();
