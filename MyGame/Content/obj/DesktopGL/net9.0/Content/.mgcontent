@@ -13,6 +13,7 @@
     <File>C:/Users/bouaf/Downloads/Software-Engineering-Application/MyGame/Content/freesound_community-shotgun-03-38220.wav</File>
     <File>C:/Users/bouaf/Downloads/Software-Engineering-Application/MyGame/Content/freesound_community-single-pistol-gunshot-33-37187.wav</File>
     <File>C:/Users/bouaf/Downloads/Software-Engineering-Application/MyGame/Content/HealthIcon.png</File>
+    <File>C:/Users/bouaf/Downloads/Software-Engineering-Application/MyGame/Content/HealthPlusIcon.png</File>
     <File>C:/Users/bouaf/Downloads/Software-Engineering-Application/MyGame/Content/PlayerAR.png</File>
     <File>C:/Users/bouaf/Downloads/Software-Engineering-Application/MyGame/Content/PlayerPistol.png</File>
     <File>C:/Users/bouaf/Downloads/Software-Engineering-Application/MyGame/Content/PlayerShotgun.png</File>
@@ -32,6 +33,7 @@
     <File xsi:nil="true" />
     <File xsi:nil="true" />
     <File>GameFont.spritefont</File>
+    <File xsi:nil="true" />
     <File xsi:nil="true" />
     <File xsi:nil="true" />
     <File xsi:nil="true" />

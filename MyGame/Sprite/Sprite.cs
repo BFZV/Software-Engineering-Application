@@ -62,6 +62,13 @@ public abstract class Sprite
     {
         position = newPosition;
     }
+
+    public virtual void SetScale(float newScale)
+    {
+        Vector2 center = Center;
+        scale = newScale;
+        position = center - new Vector2(frameSize.X, frameSize.Y) * scale / 2f;
+    }
     
     public virtual void Update(GameTime gameTime, Rectangle clientBounds)
     {

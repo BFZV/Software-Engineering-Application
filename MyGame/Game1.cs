@@ -28,6 +28,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private Texture2D _unknownWeapon;
     private Texture2D _waveFiveWeapon;
     private Texture2D _healthIcon;
+    private Texture2D _healthPlusIcon;
     private Texture2D _energyIcon;
     private Texture2D _titlePixel;
 
@@ -60,10 +61,20 @@ public class Game1 : Microsoft.Xna.Framework.Game
     //Sets up the game before loading its content.
     protected override void Initialize()
     {
+        /*
         //Use a standard windowed game size.
         _graphics.PreferredBackBufferWidth = 1280;
         _graphics.PreferredBackBufferHeight = 720;
         _graphics.IsFullScreen = false;
+        Window.AllowUserResizing = true; // Allows User to Resize when clicking that window button.
+        */
+
+        //Start in full screen at the monitor's resolution.
+        DisplayMode display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+        _graphics.PreferredBackBufferWidth = display.Width;
+        _graphics.PreferredBackBufferHeight = display.Height;
+        _graphics.HardwareModeSwitch = false;
+        _graphics.IsFullScreen = true;
        
         //Save the changes
         _graphics.ApplyChanges();
@@ -103,6 +114,8 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _waveFiveWeapon = Content.Load<Texture2D>("WaveFiveWeapon");
         _healthIcon = Content.Load<Texture2D>("HealthIcon");
         _energyIcon = Content.Load<Texture2D>("EnergyIcon");
+        _healthPlusIcon = Content.Load<Texture2D>("HealthPlusIcon");
+
         //Load the sound used by the menu.
         _menuSelectionSound = Content.Load<Song>("freesound_community-menu-selection-102220");
         _zombieSound = Content.Load<Song>("dragon-studio-zombie-sound-2-357976");
@@ -311,8 +324,8 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
     private void UpdateZombieSound()
     {
-        bool shouldPlay = (_showGameScreen || _returnToGameAfterSettings) &&
-            CurrentGameState != GameState.GameOver &&
+        bool shouldPlay = CurrentGameState == GameState.Playing &&
+            (_showGameScreen || _returnToGameAfterSettings) &&
             _menuScreen != null &&
             _menuScreen.IsAudioEnabled &&
             spriteManager.HasZombiesOrPendingSpawns;
@@ -477,6 +490,8 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 _shopWeapon,
                 // Pass the image for an unknown weapon.
                 _unknownWeapon,
+                // Pass the heart-plus shop icon
+                _healthPlusIcon,
                 // Pass the rifle shown after wave five.
                 _waveFiveWeapon,
                 // Pass the title background image.

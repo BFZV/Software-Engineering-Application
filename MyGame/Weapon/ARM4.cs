@@ -10,7 +10,7 @@ public class ARM4 : Weapon
         damage: 12,
         fireDelay: 0.12f,
         bulletSpeed: 2200f,
-        bulletSize: new Vector2(24f, 4f),
+        bulletSize: new Vector2(32f, 8f),
         bulletColor: Color.Yellow))
     {
     }

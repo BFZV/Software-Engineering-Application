@@ -23,6 +23,8 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
     //Frame size and scale of the zombie sprite, used whenever a zombie is created.
     private static readonly Point ZombieFrameSize = new Point(322, 276);
     private const float ZombieScale = 0.3f;
+    private const float PlayerScale = 0.4f;
+    private float _viewportScale = 1f;
     private const float ZombieSpeed = 2.5f;
     private const int MinEnemiesPerSpawnGroup = 2;
     private const int MaxEnemiesPerSpawnGroup = 3;
@@ -65,7 +67,7 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
         playerSprite = new PlayerSprite(
             //textureImage, position, frameSize, collisionOffset, currentFrame, sheetSize, speed, scale);
             playerPistolTexture, Vector2.Zero, new Point(playerPistolTexture.Width, playerPistolTexture.Height),
-            10, new Point(0,0), new Point(1,1), new Vector2(6,6), 0.4f);
+            10, new Point(0,0), new Point(1,1),             new Vector2(6,6), PlayerScale);
         playerAppearance = playerPistolTexture;
         
         player = new Player(playerSprite, 100, 100);
@@ -104,6 +106,7 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
     public void ResetForNewGame()
     {
         Rectangle bounds = Game.GraphicsDevice.Viewport.Bounds;
+        UpdateSpriteScale(bounds);
         player.Respawn(GetPlayerCenterPosition(bounds));
         enemies.Clear();
         spriteList.Clear();
@@ -121,9 +124,13 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
             bounds.Top + (bounds.Height - playerSprite.FrameSize.Y * playerSprite.Scale) / 2f);
     }
 
-    public void StartNextWave(bool shotgunPurchased, bool arM4Purchased)
+    public void StartNextWave(bool shotgunPurchased, bool arM4Purchased, bool restoreHealthPurchased)
     {
-        player.RestoreHealth();
+        UpdateSpriteScale(Game.GraphicsDevice.Viewport.Bounds);
+        if (restoreHealthPurchased)
+        {
+            player.RestoreHealth();
+        }
         if (shotgunPurchased)
         {
             weaponManager.EquipShotgun();
@@ -164,7 +171,7 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
         EnemySprite zombieSprite = new EnemySprite(
             //textureImage, position, frameSize, collisionOffset, currentFrame, sheetSize, speed, scale, playerSprite);
             zombieTexture, position, ZombieFrameSize, 10, new Point(0,0), new Point(1,1),
-            new Vector2(ZombieSpeed, ZombieSpeed), ZombieScale, player.Sprite);
+            new Vector2(ZombieSpeed, ZombieSpeed), ZombieScale * _viewportScale, player.Sprite);
 
         enemies.Add(new Zombie(zombieSprite, position, ZombieSpeed, 100));
         spriteList.Add(zombieSprite);
@@ -174,6 +181,20 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
     {
         enemiesRemainingToSpawn = waveManager.EnemiesInCurrentWave;
         SpawnNextEnemyGroup(screenBounds);
+    }
+
+    private void UpdateSpriteScale(Rectangle bounds)
+    {
+        float viewportScale = UIHelper.GetScale(bounds.Width, bounds.Height);
+        if (Math.Abs(viewportScale - _viewportScale) < 0.001f)
+            return;
+
+        _viewportScale = viewportScale;
+        playerSprite.SetScale(PlayerScale * _viewportScale);
+        foreach (Enemy enemy in enemies)
+        {
+            enemy.Sprite.SetScale(ZombieScale * _viewportScale);
+        }
     }
 
     private void SpawnNextEnemyGroup(Rectangle screenBounds)
@@ -207,8 +228,9 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
 
     private Vector2 GetRandomSpawnPosition(Rectangle screenBounds)
     {
-        int width = (int)(ZombieFrameSize.X * ZombieScale);
-        int height = (int)(ZombieFrameSize.Y * ZombieScale);
+        float zombieScale = ZombieScale * _viewportScale;
+        int width = (int)(ZombieFrameSize.X * zombieScale);
+        int height = (int)(ZombieFrameSize.Y * zombieScale);
         int minX = screenBounds.Left;
         int maxX = Math.Max(minX, screenBounds.Right - width);
         int minY = screenBounds.Top;
@@ -244,8 +266,9 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
 
     private bool IsSpawnPositionFree(Vector2 position)
     {
-        int width = (int)(ZombieFrameSize.X * ZombieScale);
-        int height = (int)(ZombieFrameSize.Y * ZombieScale);
+        float zombieScale = ZombieScale * _viewportScale;
+        int width = (int)(ZombieFrameSize.X * zombieScale);
+        int height = (int)(ZombieFrameSize.Y * zombieScale);
         Rectangle candidate = new Rectangle(
             (int)position.X - 1,
             (int)position.Y - 1,
@@ -271,7 +294,7 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
         {
             if (enemies[i].IsDead)
             {
-                ZombieKilled?.Invoke(500000);
+                ZombieKilled?.Invoke(500);
                 spriteList.Remove(enemies[i].Sprite);
                 enemies.RemoveAt(i);
             }
@@ -287,8 +310,8 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
     //Picks the screen corner farthest from the player so a new zombie never appears on top of them.
     private Vector2 GetCornerFarthestFromPlayer(Rectangle screenBounds)
     {
-        float zombieWidth = ZombieFrameSize.X * ZombieScale;
-        float zombieHeight = ZombieFrameSize.Y * ZombieScale;
+        float zombieWidth = ZombieFrameSize.X * ZombieScale * _viewportScale;
+        float zombieHeight = ZombieFrameSize.Y * ZombieScale * _viewportScale;
 
         Vector2[] corners =
         {
@@ -400,6 +423,7 @@ public class SpriteManager : Microsoft.Xna.Framework.DrawableGameComponent
             return;
         
         Rectangle bounds = Game.GraphicsDevice.Viewport.Bounds;
+        UpdateSpriteScale(bounds);
         UpdateWaveSpawning(gameTime, bounds);
 
         //Update player statistics and timers.

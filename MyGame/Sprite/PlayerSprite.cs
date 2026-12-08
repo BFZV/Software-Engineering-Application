@@ -7,7 +7,7 @@ namespace MyGame;
 
 public class PlayerSprite: Sprite
 {
-    private readonly float appearanceHeight;
+    private float appearanceHeight;
 
     public PlayerSprite(Texture2D textureImage, Vector2 position, Point frameSize,
      int collisionOffset, Point currentFrame, Point sheetSize, Vector2 speed, float scale):
@@ -33,6 +33,12 @@ public class PlayerSprite: Sprite
         scale = appearanceHeight / textureImage.Height;
         currentFrame = Point.Zero;
         sheetSize = new Point(1, 1);
+    }
+
+    public override void SetScale(float newScale)
+    {
+        base.SetScale(newScale);
+        appearanceHeight = frameSize.Y * scale;
     }
 
     public override Vector2 direction
