@@ -245,7 +245,7 @@ public class GameScreen
             else if (IsMouseClicked(mouseState) &&
                 ShopMenu.GetRestoreHealthPurchaseBounds(screenWidth, screenHeight).Contains(mouseState.Position))
             {
-                if (!_restoreHealthPurchased && Money >= 100000) // Change Cost to Refill HP
+                if (!_restoreHealthPurchased && Money >= _restoreHealthPrice) // Change Cost to Refill HP
                 {
                     Money -= _restoreHealthPrice;
                     _restoreHealthPrice += 100000; // Increment the Price by 100,000
