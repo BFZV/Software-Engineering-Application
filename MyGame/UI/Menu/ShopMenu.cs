@@ -202,13 +202,13 @@ internal static class ShopMenu
                     // Show the shotgun price once it is unlocked.
                     0 when currentWave >= 6 => "Buy : $5000",
                     // Show when the shotgun unlocks.
-                    0 => "will be unlock after wave 5",
+                    0 => "will be unlocked after wave 5",
                     // Show this message if the AR M4 is already owned.
                     1 when arM4Purchased => "Item Purchased",
                     // Show the AR M4 price once it is unlocked.
                     1 when currentWave >= 11 => "Buy : $10,000",
                     // Show when the AR M4 unlocks.
-                    1 => "will be unlock after wave 10",
+                    1 => "will be unlocked after wave 10",
                     // Show the restore-health purchase option.
                     2 when restoreHealthPurchased => "Item Purchased",
                     2 => $"Buy : ${restoreHealthPrice:N0}",
