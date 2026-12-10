@@ -23,7 +23,7 @@ public class Shotgun : Weapon
         damage: 12,
         fireDelay: 1.0f,
         bulletSpeed: 1300f,
-        bulletSize: new Vector2(32f, 8f),
+        bulletSize: new Vector2(16f, 8f),
         bulletColor: Color.Yellow))
     {
     }

@@ -10,7 +10,7 @@ public class Pistol : Weapon
         damage: 20,
         fireDelay: 0.3f,
         bulletSpeed: 1600f,
-        bulletSize: new Vector2(32f, 8f),
+        bulletSize: new Vector2(16f, 8f),
         bulletColor: Color.Yellow))
     {
     }

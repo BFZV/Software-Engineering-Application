@@ -19,6 +19,8 @@ public enum MenuOption
 // Handles drawing and input for the game's menu.
 public class MenuScreen
 {
+    private const int SettingCount = 2;
+
     // Stores the text shown for each menu choice.
     private static readonly string[] OptionLabels =
     [
@@ -50,12 +52,10 @@ public class MenuScreen
     private bool _audioEnabled = true;
     // Music is on when the menu is first created.
     private bool _songEnabled = true;
-
     // Lets other code check whether Settings is open.
     public bool IsSettingsOpen => _settingsOpen;
     // Lets other code check whether sound effects are on.
     public bool IsAudioEnabled => _audioEnabled;
-
     // Creates the menu and records the current input.
     public MenuScreen()
     {
@@ -230,8 +230,9 @@ public class MenuScreen
         string title = "SURVIVAL OF THE FITTEST";
         // Measure the title to help position and size it.
         Vector2 titleSize = font.MeasureString(title);
-        // Shrink the title if necessary so it fits the screen.
-        float titleScale = Math.Min(0.9f, (screenWidth - 32f) / titleSize.X);
+        float menuScale = UIHelper.GetScale(screenWidth, screenHeight);
+        // Enlarge the title for larger windows while keeping it inside the screen.
+        float titleScale = Math.Min(0.9f * menuScale, (screenWidth - 32f) / titleSize.X);
         // Place the title at the center, near the top of the screen.
         Vector2 titlePosition = new(screenWidth / 2f, screenHeight * 0.23f);
 
@@ -260,8 +261,9 @@ public class MenuScreen
             // Draw the button's border, making it thicker when highlighted.
             DrawOutline(spriteBatch, pixel, button, borderColor, highlighted ? 3 : 2);
 
-            // Measure this button's label at its display size.
-            Vector2 labelSize = font.MeasureString(OptionLabels[i]) * 0.62f;
+            // Measure this button's label at its scaled display size.
+            float labelScale = 0.62f * menuScale;
+            Vector2 labelSize = font.MeasureString(OptionLabels[i]) * labelScale;
             // Center the label inside the button.
             Vector2 labelPosition = new(
                 button.Center.X - labelSize.X / 2,
@@ -284,8 +286,8 @@ public class MenuScreen
                 0,
                 // Start drawing from the text's top-left corner.
                 Vector2.Zero,
-                // Draw the text at 62 percent of its normal size.
-                0.62f,
+                // Scale the text along with the menu.
+                labelScale,
                 // Do not flip the text.
                 SpriteEffects.None,
                 // Draw at the default depth.
@@ -348,14 +350,14 @@ public class MenuScreen
         // Change the selected setting when an up key is pressed.
         if (movedUp)
         {
-            // Switch between setting 0 and setting 1.
-            _selectedSettingIndex = (_selectedSettingIndex + 1) % 2;
+            // Move to the previous setting, wrapping at the top.
+            _selectedSettingIndex = (_selectedSettingIndex + SettingCount - 1) % SettingCount;
         }
         // Change the selected setting when a down key is pressed.
         else if (movedDown)
         {
-            // Switch between setting 0 and setting 1.
-            _selectedSettingIndex = (_selectedSettingIndex + 1) % 2;
+            // Move to the next setting, wrapping at the bottom.
+            _selectedSettingIndex = (_selectedSettingIndex + 1) % SettingCount;
         }
 
         // Use keyboard highlighting after an arrow or W/S key is pressed.
@@ -384,8 +386,8 @@ public class MenuScreen
             playMenuSound();
         }
 
-        // Check both settings to see whether the mouse is over one.
-        for (int i = 0; i < 2; i++)
+        // Check each setting to see whether the mouse is over one.
+        for (int i = 0; i < SettingCount; i++)
         {
             // Check whether the mouse is inside this setting's button.
             if (GetSettingBounds(screenWidth, screenHeight, i).Contains(mouseState.Position))
@@ -435,8 +437,7 @@ public class MenuScreen
         // Height of the game window.
         int screenHeight)
     {
-        // Choose a size multiplier based on the window, with a minimum and maximum.
-        float scale = Math.Clamp(Math.Min(screenWidth / 1280f, screenHeight / 720f), 0.55f, 1.2f);
+        float scale = UIHelper.GetScale(screenWidth, screenHeight);
 
         // Find the position and size of the Settings panel.
         Rectangle panel = GetSettingsPanelBounds(screenWidth, screenHeight, scale);
@@ -460,11 +461,8 @@ public class MenuScreen
         // Draw the red title over its shadow.
         spriteBatch.DrawString(font, title, titlePosition, new Color(255, 95, 65), 0, Vector2.Zero, 0.82f * scale, SpriteEffects.None, 0);
 
-        // Store the names of the two settings.
         string[] labels = ["SOUND EFFECTS", "MUSIC"];
-        // Store short explanations for the settings.
         string[] descriptions = ["Game sounds and feedback", "Background music"];
-        // Store whether each setting is currently on.
         bool[] values = [_audioEnabled, _songEnabled];
 
         // Draw each setting row.
@@ -578,8 +576,8 @@ public class MenuScreen
             // Change sound effects from on to off, or off to on.
             _audioEnabled = !_audioEnabled;
         }
-        // The other setting controls music.
-        else
+        // Setting number 1 controls music.
+        else if (index == 1)
         {
             // Change music from on to off, or off to on.
             _songEnabled = !_songEnabled;
@@ -604,8 +602,7 @@ public class MenuScreen
         // Number of the menu item to position.
         int index)
     {
-        // Choose a size multiplier that fits the game window.
-        float scale = Math.Clamp(Math.Min(screenWidth / 1280f, screenHeight / 720f), 0.6f, 1.2f);
+        float scale = UIHelper.GetScale(screenWidth, screenHeight);
 
         // Set the button width, making sure it fits inside the window.
         int width = Math.Min((int)(420 * scale), screenWidth - 32);
@@ -657,8 +654,7 @@ public class MenuScreen
         // Number of the setting row to position.
         int index)
     {
-        // Choose a size multiplier that fits the game window.
-        float scale = Math.Clamp(Math.Min(screenWidth / 1280f, screenHeight / 720f), 0.55f, 1.2f);
+        float scale = UIHelper.GetScale(screenWidth, screenHeight);
 
         // Get the Settings panel's position and size.
         Rectangle panel = GetSettingsPanelBounds(screenWidth, screenHeight, scale);
@@ -728,8 +724,7 @@ public class MenuScreen
     // Calculates where the Back button should appear.
     private static Rectangle GetBackBounds(int screenWidth, int screenHeight)
     {
-        // Choose a size multiplier that fits the game window.
-        float scale = Math.Clamp(Math.Min(screenWidth / 1280f, screenHeight / 720f), 0.55f, 1.2f);
+        float scale = UIHelper.GetScale(screenWidth, screenHeight);
 
         // Get the Settings panel's position and size.
         Rectangle panel = GetSettingsPanelBounds(screenWidth, screenHeight, scale);

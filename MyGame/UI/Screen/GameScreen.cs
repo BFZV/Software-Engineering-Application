@@ -31,6 +31,8 @@ public class GameScreen
     // Remembers whether the shotgun was purchased.
     private bool _shotgunPurchased;
     private bool _arM4Purchased;
+    private bool _restoreHealthPurchased;
+    private int _restoreHealthPrice = 100000;
     private bool _upgradeMenuOpen;
     private WeaponUpgradeType _editingWeapon;
     // Creates a health bar, starting full at 100.
@@ -67,7 +69,7 @@ public class GameScreen
     public bool IsShopOpen => _shopOpen;
     public bool IsDead => _dead;
     public event Action<WeaponUpgradeType, int, int> WeaponUpgradeSaved;
-    public event Action<bool, bool> NextWaveStarted;
+    public event Action<bool, bool, bool> NextWaveStarted;
 
     public void OpenShop()
     {
@@ -185,14 +187,6 @@ public class GameScreen
                     _upgradeStatus = string.Empty;
                 }
                 else if (IsMouseClicked(mouseState) &&
-                         UpgradeWeaponMenu.GetUndoBounds(screenWidth, screenHeight).Contains(mouseState.Position))
-                {
-                    _draftFireRateLevel = GetSavedFireRateLevel();
-                    _draftDamageLevel = GetSavedDamageLevel();
-                    _upgradeStatus = "Changes undone";
-                    playMenuSound();
-                }
-                else if (IsMouseClicked(mouseState) &&
                          UpgradeWeaponMenu.GetSaveBounds(screenWidth, screenHeight).Contains(mouseState.Position))
                 {
                     SaveWeaponUpgrades(playMenuSound);
@@ -221,8 +215,9 @@ public class GameScreen
                     }
                 }
             }
-            // Check whether the shotgun purchase button was clicked.
-            else if (IsMouseClicked(mouseState) &&
+            // Check whether the shotgun purchase button was clicked after wave five.
+            else if (currentWave >= 6 &&
+                IsMouseClicked(mouseState) &&
                 ShopMenu.GetShotgunPurchaseBounds(screenWidth, screenHeight).Contains(mouseState.Position))
             {
                 // Buy the shotgun only if it has not been bought and there is enough money.
@@ -236,7 +231,7 @@ public class GameScreen
                     playMenuSound();
                 }
             }
-            else if (currentWave >= 6 &&
+            else if (currentWave >= 11 &&
                 IsMouseClicked(mouseState) &&
                 ShopMenu.GetArM4PurchaseBounds(screenWidth, screenHeight).Contains(mouseState.Position))
             {
@@ -244,6 +239,17 @@ public class GameScreen
                 {
                     Money -= 10000;
                     _arM4Purchased = true;
+                    playMenuSound();
+                }
+            }
+            else if (IsMouseClicked(mouseState) &&
+                ShopMenu.GetRestoreHealthPurchaseBounds(screenWidth, screenHeight).Contains(mouseState.Position))
+            {
+                if (!_restoreHealthPurchased && Money >= _restoreHealthPrice) // Change Cost to Refill HP
+                {
+                    Money -= _restoreHealthPrice;
+                    _restoreHealthPrice += 100000; // Increment the Price by 100,000
+                    _restoreHealthPurchased = true;
                     playMenuSound();
                 }
             }
@@ -274,7 +280,9 @@ public class GameScreen
             {
                 playMenuSound();
                 _shopOpen = false;
-                NextWaveStarted?.Invoke(_shotgunPurchased, _arM4Purchased);
+                bool restoreHealthForNextWave = _restoreHealthPurchased;
+                NextWaveStarted?.Invoke(_shotgunPurchased, _arM4Purchased, restoreHealthForNextWave);
+                _restoreHealthPurchased = false;
             }
         }
         // Handle regular gameplay when no menu is open.
@@ -352,9 +360,12 @@ public class GameScreen
 
     private int GetUpgradeCost()
     {
-        int levelsBought = _draftFireRateLevel - GetSavedFireRateLevel() +
-            _draftDamageLevel - GetSavedDamageLevel();
-        return levelsBought * (_editingWeapon == WeaponUpgradeType.Pistol ? 1000 : 2000);
+        return WeaponUpgradePricing.GetTotalCost(
+            _editingWeapon,
+            GetSavedFireRateLevel(),
+            GetSavedDamageLevel(),
+            _draftFireRateLevel,
+            _draftDamageLevel);
     }
 
     private void SaveWeaponUpgrades(Action playMenuSound)
@@ -450,7 +461,9 @@ public class GameScreen
         Texture2D shopWeapon,
         // Image used when a weapon is unknown.
         Texture2D unknownWeapon,
-        // Rifle image revealed after wave five.
+        // Heart-plus image used for unavailable shop items.
+        Texture2D healthPlusIcon,
+        // Rifle image revealed after wave ten.
         Texture2D waveFiveWeapon,
         // Background image used by the game and menus.
         Texture2D titleBackground,
@@ -532,7 +545,17 @@ public class GameScreen
         int moneyY = barY + barHeight + (int)(14 * scale);
         // Draw the player's money amount.
         UIHelper.DrawText(spriteBatch, displayFont, $"MONEY   ${Money:N0}", leftX, moneyY, new Color(255, 220, 75), displayFontScale);
-        DrawWeaponSlots(spriteBatch, displayFont, pixel, screenWidth, screenHeight, scale, currentWeaponName);
+        DrawWeaponSlots(
+            spriteBatch,
+            displayFont,
+            pixel,
+            screenWidth,
+            screenHeight,
+            scale,
+            currentWeaponName,
+            upgrade1Weapon,
+            shopWeapon,
+            waveFiveWeapon);
 
         // Draw the shop menu only while it is open.
         if (_shopOpen)
@@ -551,6 +574,7 @@ public class GameScreen
                 upgrade1Weapon,
                 shopWeapon,
                 unknownWeapon,
+                healthPlusIcon,
                 waveFiveWeapon,
                 currentWave,
                 // Pass the screen size and scale.
@@ -561,11 +585,16 @@ public class GameScreen
                 _shotgunPurchased,
                 // Tell the shop whether the AR M4 was purchased.
                 _arM4Purchased,
+                _restoreHealthPurchased,
+                _restoreHealthPrice,
                 // Pass the player's money and upgrade levels.
                 Money,
-                Math.Max(_pistolFireRateLevel, _pistolDamageLevel),
-                Math.Max(_shotgunFireRateLevel, _shotgunDamageLevel),
-                Math.Max(_arM4FireRateLevel, _arM4DamageLevel));
+                _pistolFireRateLevel,
+                _pistolDamageLevel,
+                _shotgunFireRateLevel,
+                _shotgunDamageLevel,
+                _arM4FireRateLevel,
+                _arM4DamageLevel);
         }
         if (_upgradeMenuOpen)
         {
@@ -620,22 +649,31 @@ public class GameScreen
         int screenWidth,
         int screenHeight,
         float scale,
-        string currentWeaponName)
+        string currentWeaponName,
+        Texture2D pistolWeaponIcon,
+        Texture2D shotgunWeaponIcon,
+        Texture2D arM4WeaponIcon)
     {
         int margin = (int)(22 * scale);
         int slotWidth = Math.Max(54, (int)(76 * scale));
         int slotHeight = Math.Max(46, (int)(54 * scale));
         int gap = Math.Max(4, (int)(8 * scale));
         int panelY = screenHeight - margin - slotHeight;
-        int labelY = panelY - (int)(24 * scale);
+        int labelY = panelY - (int)(38 * scale);
         string[] weaponNames =
         {
             "Pistol",
             _shotgunPurchased ? "Shotgun" : null,
             _arM4Purchased ? "AR M4" : null
         };
+        Texture2D[] weaponIcons =
+        {
+            pistolWeaponIcon,
+            shotgunWeaponIcon,
+            arM4WeaponIcon
+        };
 
-        UIHelper.DrawText(spriteBatch, displayFont, "WEAPONS", margin, labelY, Color.White, 0.42f * scale);
+        UIHelper.DrawText(spriteBatch, displayFont, "WEAPONS", margin, labelY, Color.Red, 0.42f * scale);
 
         for (int i = 0; i < weaponNames.Length; i++)
         {
@@ -643,25 +681,34 @@ public class GameScreen
             Rectangle bounds = new Rectangle(x, panelY, slotWidth, slotHeight);
             string weaponName = weaponNames[i];
             bool isEquipped = weaponName != null && weaponName == currentWeaponName;
-            Color fill = weaponName == null
-                ? new Color(15, 20, 18, 185)
-                : new Color(24, 33, 29, 235);
-            Color outline = isEquipped ? new Color(255, 220, 75) : new Color(175, 185, 170);
+            Color outline = isEquipped ? new Color(255, 220, 75) : new Color(95, 105, 95);
 
-            spriteBatch.Draw(pixel, bounds, fill);
+            spriteBatch.Draw(pixel, bounds, Color.White);
             UIHelper.DrawOutline(spriteBatch, pixel, bounds, outline);
-            UIHelper.DrawText(spriteBatch, displayFont, (i + 1).ToString(), x + 5, panelY + 3, outline, 0.34f * scale);
 
-            if (weaponName == null)
-                continue;
+            if (weaponName != null)
+            {
+                Texture2D weaponIcon = weaponIcons[i];
+                int imagePadding = Math.Max(2, (int)(4 * scale));
+                Rectangle imageBounds = new(
+                    bounds.X + imagePadding,
+                    bounds.Y + imagePadding + (int)(4 * scale),
+                    bounds.Width - imagePadding * 2,
+                    bounds.Height - imagePadding * 2 - (int)(4 * scale));
+                float imageScale = Math.Min(
+                    imageBounds.Width / (float)weaponIcon.Width,
+                    imageBounds.Height / (float)weaponIcon.Height);
+                int imageWidth = (int)(weaponIcon.Width * imageScale);
+                int imageHeight = (int)(weaponIcon.Height * imageScale);
+                Rectangle fittedImageBounds = new(
+                    imageBounds.Center.X - imageWidth / 2,
+                    imageBounds.Center.Y - imageHeight / 2,
+                    imageWidth,
+                    imageHeight);
+                spriteBatch.Draw(weaponIcon, fittedImageBounds, Color.White);
+            }
 
-            string displayName = weaponName.ToUpperInvariant();
-            float nameScale = 0.37f * scale;
-            Vector2 nameSize = displayFont.MeasureString(displayName) * nameScale;
-            Vector2 namePosition = new Vector2(
-                bounds.Center.X - nameSize.X / 2f,
-                bounds.Bottom - nameSize.Y - 6 * scale);
-            spriteBatch.DrawString(displayFont, displayName, namePosition, Color.White, 0, Vector2.Zero, nameScale, SpriteEffects.None, 0);
+            UIHelper.DrawText(spriteBatch, displayFont, (i + 1).ToString(), x + 5, panelY + 3, Color.Black, 0.34f * scale);
         }
     }
 

@@ -96,7 +96,6 @@ internal static class UpgradeWeaponMenu
             string.IsNullOrEmpty(status) ? new Color(255, 220, 75) : Color.Red,
             detailScale);
 
-        DrawFooterButton(spriteBatch, font, pixel, GetUndoBounds(screenWidth, screenHeight), "UNDO", scale, false);
         DrawFooterButton(spriteBatch, font, pixel, GetSaveBounds(screenWidth, screenHeight), "SAVE", scale, money < cost);
     }
 
@@ -106,11 +105,15 @@ internal static class UpgradeWeaponMenu
     public static Rectangle GetDamageLevelBounds(int screenWidth, int screenHeight, int level) =>
         GetLevelBounds(screenWidth, screenHeight, 1, level);
 
-    public static Rectangle GetUndoBounds(int screenWidth, int screenHeight) =>
-        GetFooterBounds(screenWidth, screenHeight, false);
-
-    public static Rectangle GetSaveBounds(int screenWidth, int screenHeight) =>
-        GetFooterBounds(screenWidth, screenHeight, true);
+    public static Rectangle GetSaveBounds(int screenWidth, int screenHeight)
+    {
+        float scale = UIHelper.GetScale(screenWidth, screenHeight);
+        Rectangle panel = GetPanelBounds(screenWidth, screenHeight);
+        int width = Math.Min((int)(260 * scale), panel.Width - (int)(48 * scale));
+        int height = Math.Max(46, (int)(62 * scale));
+        int y = panel.Bottom - (int)(82 * scale);
+        return new Rectangle(panel.Center.X - width / 2, y, width, height);
+    }
 
     private static void DrawUpgradeRow(
         SpriteBatch spriteBatch,
@@ -217,19 +220,6 @@ internal static class UpgradeWeaponMenu
         int levelHeight = Math.Max(44, (int)(74 * scale));
         int levelY = panel.Y + (int)(126 * scale) + row * (int)(142 * scale) + (int)(18 * scale);
         return new Rectangle(levelsX + (level - 1) * (levelWidth + gap), levelY, levelWidth, levelHeight);
-    }
-
-    private static Rectangle GetFooterBounds(int screenWidth, int screenHeight, bool save)
-    {
-        float scale = UIHelper.GetScale(screenWidth, screenHeight);
-        Rectangle panel = GetPanelBounds(screenWidth, screenHeight);
-        int padding = Math.Max(12, (int)(24 * scale));
-        int gap = Math.Max(8, (int)(24 * scale));
-        int width = (panel.Width - padding * 2 - gap) / 2;
-        int height = Math.Max(46, (int)(62 * scale));
-        int x = save ? panel.Center.X + gap / 2 : panel.X + padding;
-        int y = panel.Bottom - (int)(82 * scale);
-        return new Rectangle(x, y, width, height);
     }
 
     private static Rectangle GetPanelBounds(int screenWidth, int screenHeight)
