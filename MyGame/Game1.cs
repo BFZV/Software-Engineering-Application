@@ -60,13 +60,6 @@ public class Game1 : Microsoft.Xna.Framework.Game
     //Sets up the game before loading its content.
     protected override void Initialize()
     {
-        /*
-        //Use a standard windowed game size.
-        _graphics.PreferredBackBufferWidth = 1280;
-        _graphics.PreferredBackBufferHeight = 720;
-        _graphics.IsFullScreen = false;
-        Window.AllowUserResizing = true; // Allows User to Resize when clicking that window button.
-        */
 
         //Start in full screen at the monitor's resolution.
         DisplayMode display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;

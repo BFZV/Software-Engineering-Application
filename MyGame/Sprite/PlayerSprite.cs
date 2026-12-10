@@ -45,34 +45,6 @@ public class PlayerSprite: Sprite
     {
         get
         {
-            // Vector2 inputDirection = Vector2.Zero;
-            // if (Keyboard.GetState().IsKeyDown(Keys.LeftShift)) {
-            //     if (Keyboard.GetState().IsKeyDown(Keys.W))
-            //         inputDirection.Y -= 1.5f;
-            //     if (Keyboard.GetState().IsKeyDown(Keys.S))
-            //         inputDirection.Y += 1.5f;
-            //     if (Keyboard.GetState().IsKeyDown(Keys.A))
-            //         inputDirection.X -= 1.5f;
-            //     if (Keyboard.GetState().IsKeyDown(Keys.D))
-            //         inputDirection.X += 1.5f; 
-            // } else {
-            //     if (Keyboard.GetState().IsKeyDown(Keys.W))
-            //         inputDirection.Y -= 1;
-            //     if (Keyboard.GetState().IsKeyDown(Keys.S))
-            //         inputDirection.Y += 1;
-            //     if (Keyboard.GetState().IsKeyDown(Keys.A))
-            //         inputDirection.X -= 1;
-            //     if (Keyboard.GetState().IsKeyDown(Keys.D))
-            //         inputDirection.X += 1;
-            // }
-
-            // if (inputDirection != Vector2.Zero)
-            // {
-            //     inputDirection.Normalize();
-            // }
-
-            // return inputDirection * speed;
-
             Vector2 inputDirection = Vector2.Zero;
             KeyboardState keyboard = Keyboard.GetState();
 

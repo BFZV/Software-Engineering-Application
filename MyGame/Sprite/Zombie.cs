@@ -16,8 +16,6 @@ public class Zombie : Enemy
         if (IsDead)
         {
             //Zombie dies, play death animation
-            //give currency to player.
-            //(SpriteManager removes it from the game.)
         }
     }
 }

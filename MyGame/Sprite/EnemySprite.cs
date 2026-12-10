@@ -62,19 +62,6 @@ public class EnemySprite: Sprite
             difference.Y,
             difference.X
         );
-
-        // // Find the center of the enemy on screen.
-        // Vector2 enemyCenter = position +
-        // new Vector2(frameSize.X, frameSize.Y) * scale / 2f;
-
-        // Vector2 playerCenter = playerSprite.Position + 
-        // new Vector2(playerSprite.FrameSize.X, playerSprite.FrameSize.Y) * playerSprite.Scale / 2f;
-
-        // // Find the direction from the enemy to the player.
-        // float deltaX = playerCenter.X - enemyCenter.X;
-        // float deltaY = playerCenter.Y - enemyCenter.Y;
-
-        // rotation = (float)Math.Atan2(deltaY, deltaX);
     }
 
     public override void Update(GameTime gameTime, Rectangle clientBounds)
