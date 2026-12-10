@@ -19,7 +19,7 @@ public enum MenuOption
 // Handles drawing and input for the game's menu.
 public class MenuScreen
 {
-    private const int SettingCount = 2;
+    private const int SettingCount = 1;
 
     // Stores the text shown for each menu choice.
     private static readonly string[] OptionLabels =
@@ -50,8 +50,6 @@ public class MenuScreen
     private bool _settingsOpen;
     // Sound effects are on when the menu is first created.
     private bool _audioEnabled = true;
-    // Music is on when the menu is first created.
-    private bool _songEnabled = true;
     // Lets other code check whether Settings is open.
     public bool IsSettingsOpen => _settingsOpen;
     // Lets other code check whether sound effects are on.
@@ -461,9 +459,9 @@ public class MenuScreen
         // Draw the red title over its shadow.
         spriteBatch.DrawString(font, title, titlePosition, new Color(255, 95, 65), 0, Vector2.Zero, 0.82f * scale, SpriteEffects.None, 0);
 
-        string[] labels = ["SOUND EFFECTS", "MUSIC"];
-        string[] descriptions = ["Game sounds and feedback", "Background music"];
-        bool[] values = [_audioEnabled, _songEnabled];
+        string[] labels = ["SOUND EFFECTS"];
+        string[] descriptions = ["Game sounds and feedback"];
+        bool[] values = [_audioEnabled];
 
         // Draw each setting row.
         for (int i = 0; i < labels.Length; i++)
@@ -575,12 +573,6 @@ public class MenuScreen
         {
             // Change sound effects from on to off, or off to on.
             _audioEnabled = !_audioEnabled;
-        }
-        // Setting number 1 controls music.
-        else if (index == 1)
-        {
-            // Change music from on to off, or off to on.
-            _songEnabled = !_songEnabled;
         }
     }
 
