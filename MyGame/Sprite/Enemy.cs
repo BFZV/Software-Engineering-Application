@@ -8,14 +8,8 @@ public class Enemy
 {
     private int health;
     private int max_health;
-    private int damage;
-    private int proj_damage;
-    private int currency_on_death;
-
     private Vector2 position;
     private float speed;
-    private Vector2 velocity;
-    private Vector2 direction;
     private EnemySprite enemySprite;
     public EnemySprite Sprite => enemySprite;
     public int Health => health;

@@ -11,7 +11,6 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
     private SpriteManager spriteManager;
-    private PlayerSprite player;
 
     //Stores the title screen, menu screen, and active game screen.
     private TitleScreen _titleScreen;
